@@ -17,6 +17,9 @@ node_modules
 .next-prod
 .next-prod_*
 .next-buildcheck
+# Каталог проверочной сборки (NEXT_DIST_DIR=.next-check). Без этой строки CLI
+# загружал 463 МБ готового билда вместо исходников и падал по таймауту.
+.next-check
 .tmp-*
 coverage
 public/uploads
