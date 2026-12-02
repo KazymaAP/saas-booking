@@ -29,6 +29,7 @@ supabase/.temp/
 .next-prod/
 .next-prod_bak_*/
 .next-buildcheck/
+.next-check/
 .next_bak_*/
 build_out/
 .tmp-vitest/

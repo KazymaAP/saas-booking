@@ -136,13 +136,93 @@ body {
 
 /* Юридические документы (оферта, политика, согласия): preflight отключён, поэтому ссылки
    внутри .legal-doc рисовались браузерным синим с подчёркиванием и выбивались из остального
-   сайта — оглавление выглядело как необработанный HTML. */
-.legal-doc a {
-  color: var(--brand-color, #111111);
-  text-decoration-color: rgba(17, 17, 17, 0.35);
+   сайта — оглавление выглядело как необработанный HTML.
+   Специфичность понижена через :where(): иначе правило (0,1,1) перебивало утилиты цвета
+   (0,1,0), и ссылки шапки/подвала нельзя было покрасить классами. */
+:where(.legal-doc) a {
+  color: #1d4ed8;
+  text-decoration-color: rgba(37, 99, 235, 0.32);
   text-underline-offset: 2px;
 }
-.legal-doc a:hover { text-decoration-color: currentColor; }
+:where(.legal-doc) a:hover { text-decoration-color: currentColor; }
+
+/* preflight не подключён, поэтому браузер подчёркивает все ссылки. В навигации, шапке и подвале
+   это лишнее: там ссылка читается по цвету и подсветке при наведении, а подчёркивание превращало
+   меню в подчёркнутый список. В тексте абзацев подчёркивание оставляем — иначе ссылка теряется. */
+.legal-doc nav a,
+.legal-doc header a,
+.legal-doc footer a,
+.auth-page a { text-decoration: none; }
+.legal-doc nav a:hover,
+.legal-doc header a:hover,
+.legal-doc footer a:hover,
+.auth-page a:hover { text-decoration: underline; }
+
+/* preflight не подключён, поэтому у абзацев, списков и заголовков внутри документов
+   остаются браузерные отступы. Вместе с gap-* это давало двойные интервалы: текст «дышал»
+   неравномерно, а заголовок раздела отрывался от своего текста. Обнуляем — отступы задаются
+   утилитами разметки. */
+.legal-doc p,
+.legal-doc ul,
+.legal-doc ol,
+.legal-doc dl,
+.legal-doc h1,
+.legal-doc h2,
+.legal-doc h3,
+.legal-doc figure,
+.legal-doc details,
+.legal-doc summary {
+  margin: 0;
+}
+.legal-doc dl { padding: 0; }
+/* У <summary> браузерный маркер-треугольник: у нас своя иконка. */
+.legal-doc summary::-webkit-details-marker { display: none; }
+
+/* preflight не подключён: у <ul> остаются маркеры и отступ слева, у <fieldset> — рамка,
+   у <button> — рамка и серая заливка. На страницах документов это давало «меню с точками»
+   в подвале, рамку вокруг группы переключателей в форме запроса и кнопку «Настройки cookie»
+   в виде системного прямоугольника. */
+.legal-doc ul { list-style: none; padding-left: 0; }
+.legal-doc fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.legal-doc legend { padding: 0; }
+/* :where() обнуляет специфичность: сброс перебивает стили браузера, но не утилиты
+   Tailwind — иначе text-[13.5px] и hover:text-[#1d4ed8] на кнопках в подвале терялись. */
+:where(.legal-doc) :where(button:not(.btn-primary)) {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Карточка-переключатель в формах (запрос о персональных данных): выбранный вариант
+   подсвечивается рамкой и фоном. Через :has — разметка остаётся нативными radio,
+   доступность и работа без JS сохраняются. */
+.radio-card:has(input:checked) {
+  border-color: #2563eb;
+  background: #f5f8ff;
+}
+.radio-card:has(input:focus-visible) {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Печать документов: убираем шапку, подвал, оглавление и заливки — остаётся чистый текст. */
+@media print {
+  .legal-doc { background: #fff !important; }
+  .legal-doc header.sticky,
+  .legal-doc footer,
+  .legal-doc aside,
+  .legal-doc details,
+  .legal-doc nav[aria-label='Содержание документа'],
+  .no-print {
+    display: none !important;
+  }
+  .legal-doc main { max-width: none !important; padding: 0 !important; }
+  .legal-doc section { break-inside: avoid; }
+}
+
 
 /* ===== Панели ===== */
 /* Фон кабинета берётся из выбранного стиля (по умолчанию — стиль ниши бизнеса). */
@@ -470,3 +550,48 @@ button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
 .admin-dark [class*="border-[#fde047]"] { border-color: rgba(251, 191, 36, 0.35); }
 .admin-dark [class*="border-[#16a34a]"] { border-color: rgba(74, 222, 128, 0.5); }
 .admin-dark [class*="border-[#b45309]"] { border-color: rgba(251, 191, 36, 0.4); }
+
+/* Поля внутри карточки входа: выше (44 px — палец не промахивается) и с синим фокусом.
+   Глобальные .input:focus красили рамку в --ink (#111), из-за чего фокус не отличался от
+   обычного состояния. */
+.auth-card .input {
+  min-height: 44px;
+  border-color: #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+.auth-card .input::placeholder { color: #94a3b8; }
+.auth-card .input:hover { border-color: #cbd5e1; }
+.auth-card .input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+.auth-card .input[aria-invalid='true'] { border-color: #fca5a5; }
+.auth-card .input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14); }
+
+/* ===== Страницы входа =====
+   Фон с мягким синим свечением сверху: карточка входа перестаёт «висеть» в пустом белом
+   поле (так она выглядела на скриншотах — обрезанная страница без бренда).
+   Свечение — фиксированный слой под контентом, на клики не влияет. */
+.auth-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 42% at 50% 0%, rgba(37, 99, 235, 0.13), transparent 72%),
+    radial-gradient(38% 36% at 88% 96%, rgba(96, 165, 250, 0.12), transparent 70%);
+}
+/* Мягкая сетка: даёт «технический» фон без картинки и без лишних запросов. */
+.auth-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(60% 50% at 50% 20%, #000 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(60% 50% at 50% 20%, #000 0%, transparent 75%);
+}
+

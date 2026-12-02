@@ -97,13 +97,24 @@ export function isValidInn(inn: string | null): boolean {
 }
 
 // Чистая функция: разбирает jsonb из settings и подставляет env-фолбэки. Отдельно от БД — для тестов.
+// Домены example.com/net/org зарезервированы под документацию (RFC 2606): письмо по такому
+// адресу никуда не дойдёт. В реквизитах это заглушка из .env.example, и показывать её нельзя —
+// на живой странице запроса данных и в блоке реквизитов стоял контакт «legal@example.com».
+const PLACEHOLDER_EMAIL_DOMAINS = ['example.com', 'example.net', 'example.org'];
+
+function realEmail(value: string | null): string | null {
+  if (!value) return null;
+  const domain = value.split('@')[1]?.trim().toLowerCase() ?? '';
+  return PLACEHOLDER_EMAIL_DOMAINS.includes(domain) ? null : value;
+}
+
 export function parseRequisites(raw: unknown, env: { email: string; address: string } = { email: LEGAL_EMAIL, address: LEGAL_ADDRESS }): RequisitesBundle {
   const parsed = RequisitesRowSchema.safeParse(raw ?? {});
   const row = parsed.success ? parsed.data : {};
   const requisites: Requisites = {
     fio: empty_to_null(row.fio),
     inn: empty_to_null(row.inn),
-    email: empty_to_null(row.email) ?? empty_to_null(env.email),
+    email: realEmail(empty_to_null(row.email)) ?? realEmail(empty_to_null(env.email)),
     phone: empty_to_null(row.phone),
     city: empty_to_null(row.city),
     address: empty_to_null(row.address) ?? empty_to_null(env.address),

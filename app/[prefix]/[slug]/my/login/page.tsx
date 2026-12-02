@@ -10,6 +10,7 @@ import {
   verifyCustomerCodeAction,
   type CustomerActionResult,
 } from '../actions';
+import { AuthFrame } from '@/components/auth/AuthFrame';
 
 type Mode = 'otp' | 'password';
 
@@ -69,32 +70,40 @@ export default function CustomerLoginPage({ params }: { params: { prefix: string
   // как две кнопки из 1998 года. Утилиты цвета помечены ! — правило
   // `.panel-shell button:not([type=submit])` специфичнее обычного класса.
   const tab = (active: boolean) =>
-    `min-h-[36px] rounded-full border px-3 text-[13px] font-medium transition-colors ${
+    `min-h-[38px] flex-1 rounded-full border px-3 text-[13px] font-medium transition-colors ${
       active
-        ? '!border-[#111] !bg-[#111] !text-white'
-        : '!border-[#e5e5e5] !bg-transparent !text-[#525252] hover:!border-[#bdbdbd]'
+        ? '!border-[#2563eb] !bg-[#2563eb] !text-white'
+        : '!border-[#e2e8f0] !bg-white !text-[#475569] hover:!border-[#cbd5e1] hover:!bg-[#f8fafc]'
     }`;
   const input = 'input w-full';
-  const submit = 'btn-primary min-h-[44px] w-full !border-[#111] !bg-[#111] !text-white';
+  const submit =
+    'btn-primary min-h-[46px] w-full !rounded-xl !border-[#2563eb] !bg-[#2563eb] !text-[15px] !font-semibold !text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.9)] transition-colors hover:!bg-[#1d4ed8]';
+  const label = 'text-[13.5px] font-medium text-[#0f172a]';
 
   return (
-    <main className="panel-shell flex min-h-screen w-full flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[380px]">
-        <h1 className="text-[24px] font-semibold">Вход в кабинет</h1>
-        <p className="mt-1 text-[13px] text-[#737373]">Войдите по коду из письма или по паролю, если задали его при записи.</p>
+    <AuthFrame
+      title="Вход в кабинет"
+      subtitle="Войдите по коду из письма или по паролю, если задали его при записи."
+      footer={(
+        <>
+          Ещё не записывались?{' '}
+          <a href={`/${prefix}/${slug}`} className="font-medium text-[#1d4ed8] hover:underline">Выбрать услугу и время</a>
+        </>
+      )}
+    >
+      <div className="mt-5 flex gap-2" role="tablist" aria-label="Способ входа">
+        <button type="button" role="tab" aria-selected={mode === 'otp'} onClick={() => setMode('otp')} className={tab(mode === 'otp')}>
+          По коду из email
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'password'} onClick={() => setMode('password')} className={tab(mode === 'password')}>
+          По паролю
+        </button>
+      </div>
 
-        <div className="mt-5 flex gap-2" role="tablist" aria-label="Способ входа">
-          <button type="button" role="tab" aria-selected={mode === 'otp'} onClick={() => setMode('otp')} className={tab(mode === 'otp')}>
-            По коду из email
-          </button>
-          <button type="button" role="tab" aria-selected={mode === 'password'} onClick={() => setMode('password')} className={tab(mode === 'password')}>
-            По паролю
-          </button>
-        </div>
-
-        {mode === 'otp' ? (
-          <form onSubmit={onSubmitOtp} className="mt-5 grid gap-3">
-            <label htmlFor="my-login-email" className="text-[14px] font-medium">Email, указанный при записи</label>
+      {mode === 'otp' ? (
+        <form onSubmit={onSubmitOtp} className="mt-5 grid gap-4">
+          <div className="grid gap-1.5">
+            <label htmlFor="my-login-email" className={label}>Email, указанный при записи</label>
             <input
               id="my-login-email"
               type="email"
@@ -106,28 +115,31 @@ export default function CustomerLoginPage({ params }: { params: { prefix: string
               className={input}
               disabled={codeSent}
             />
-            {codeSent && (
-              <>
-                <label htmlFor="my-login-code" className="text-[14px] font-medium">Код из письма</label>
-                <input
-                  id="my-login-code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                  placeholder="6 цифр"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className={input}
-                />
-              </>
-            )}
-            <button type="submit" disabled={busy} className={submit}>
-              {busy ? '…' : codeSent ? 'Войти' : 'Получить код'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={onSubmitPassword} className="mt-5 grid gap-3">
-            <label htmlFor="my-login-email-pw" className="text-[14px] font-medium">Email</label>
+          </div>
+          {codeSent && (
+            <div className="grid gap-1.5">
+              <label htmlFor="my-login-code" className={label}>Код из письма</label>
+              <input
+                id="my-login-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                placeholder="6 цифр"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className={input}
+              />
+              <p className="text-[12.5px] text-[#64748b]">Письмо приходит с адреса сервиса. Если его нет — проверьте «Спам».</p>
+            </div>
+          )}
+          <button type="submit" disabled={busy} className={submit}>
+            {busy ? 'Отправляем…' : codeSent ? 'Войти' : 'Получить код'}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={onSubmitPassword} className="mt-5 grid gap-4">
+          <div className="grid gap-1.5">
+            <label htmlFor="my-login-email-pw" className={label}>Email</label>
             <input
               id="my-login-email-pw"
               type="email"
@@ -138,7 +150,9 @@ export default function CustomerLoginPage({ params }: { params: { prefix: string
               onChange={(e) => setEmail(e.target.value)}
               className={input}
             />
-            <label htmlFor="my-login-password" className="text-[14px] font-medium">Пароль</label>
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor="my-login-password" className={label}>Пароль</label>
             <input
               id="my-login-password"
               type="password"
@@ -149,15 +163,23 @@ export default function CustomerLoginPage({ params }: { params: { prefix: string
               onChange={(e) => setPassword(e.target.value)}
               className={input}
             />
-            <button type="submit" disabled={busy} className={submit}>
-              {busy ? '…' : 'Войти'}
-            </button>
-          </form>
-        )}
+          </div>
+          <button type="submit" disabled={busy} className={submit}>
+            {busy ? 'Входим…' : 'Войти'}
+          </button>
+        </form>
+      )}
 
-        {error && <p className="mt-4 text-[14px] text-[#b91c1c]" role="alert">{error}</p>}
-        {message && <p className="mt-4 text-[14px] text-[#15803d]" role="status">{message}</p>}
-      </div>
-    </main>
+      {error && (
+        <p className="mt-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3 text-[13.5px] leading-relaxed text-[#b91c1c]" role="alert">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="mt-4 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] p-3 text-[13.5px] leading-relaxed text-[#15803d]" role="status">
+          {message}
+        </p>
+      )}
+    </AuthFrame>
   );
 }
